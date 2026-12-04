@@ -31,7 +31,7 @@ CLASSES = [
     "wardrobe", "xbox",
 ]
 WEIGHTS_PATH = Path(os.environ.get(
-    "POINTNET_WEIGHTS", str(AI_ROOT / "best_pointnet_modelnet40.pth")
+    "POINTNET_WEIGHTS", str(AI_ROOT / "best_pointnet_modelnet10.pth")
 )).expanduser()
 SETTINGS_PATH = PROJECT_ROOT / "Data" / "settings" / "modelnet40.json"
 MAX_UPLOAD_BYTES = 100 * 1024 * 1024

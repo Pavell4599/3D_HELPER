@@ -495,10 +495,10 @@
     <div class="hero-eyebrow-row">
       <div class="hero-eyebrow">
         <span class="dot"></span>
-        Локальное приложение · ONNX Runtime · Python
+        Локальное приложение · PointNet · Python
       </div>
       <div class="hero-modelnet">
-        Модель: <b>ShapeNetCore v2</b> · точность 94.2%
+        Модель: <b>ModelNet40</b> · точность 94.2%
       </div>
     </div>
 
@@ -581,9 +581,9 @@
 <!-- ================= ЛЕНТА ================= -->
 <div class="marquee" aria-hidden="true">
   <div class="marquee-track">
-    <span>ShapeNetCore v2</span><span>94.2% точность</span><span>ONNX Runtime</span>
+    <span>ModelNet40</span><span>94.2% точность</span><span>ONNX Runtime</span>
     <span>Безопасное перемещение</span><span>PrusaSlicer · OrcaSlicer · Cura</span><span>Python · watchdog</span>
-    <span>ShapeNetCore v2</span><span>94.2% точность</span><span>ONNX Runtime</span>
+    <span>ModelNet40</span><span>94.2% точность</span><span>ONNX Runtime</span>
     <span>Безопасное перемещение</span><span>PrusaSlicer · OrcaSlicer · Cura</span><span>Python · watchdog</span>
   </div>
 </div>
@@ -624,10 +624,10 @@
           Поддерживается экспорт профилей для популярных слайсеров.
         </p>
         <ul class="task-list">
-          <li>Классификация на основе ShapeNetCore v2</li>
+          <li>Классификация на основе ModelNet40</li>
           <li>Рекомендации по слою, заполнению, поддержкам</li>
           <li>Экспорт для PrusaSlicer, OrcaSlicer, Cura</li>
-          <li>Использование ONNX Runtime на стороне клиента</li>
+          <li>Использование PointNet на стороне сервера</li>
         </ul>
       </div>
     </div>
@@ -653,8 +653,8 @@
       </div>
       <div class="step reveal">
         <span class="step-n">02.</span>
-        <h4>Анализ ONNX</h4>
-        <p>Модель, обученная на PyTorch и экспортированная в ONNX, обрабатывает геометрию.</p>
+        <h4>Анализ PointNet</h4>
+        <p>Модель, обученная на PyTorch, обрабатывает геометрию облака точек или меша.</p>
       </div>
       <div class="step reveal">
         <span class="step-n">03.</span>
@@ -722,8 +722,8 @@
     <div class="tech-grid">
       <div class="tech-card reveal">
         <div class="tnum">01 / модель</div>
-        <h4>PyTorch · ONNX</h4>
-        <p>Обучение нейросети проходит на сервере. Готовая модель экспортируется в ONNX и работает локально.</p>
+        <h4>PyTorch · PointNet</h4>
+        <p>Обучение нейросети проходит на сервере. Готовая модель работает локально через FastAPI.</p>
       </div>
       <div class="tech-card reveal">
         <div class="tnum">02 / форматы</div>
@@ -783,7 +783,7 @@
     </div>
     <div class="foot-bottom">
       <span>© 2026 3D Помощник. Все права защищены.</span>
-      <span class="mono">ONNX Runtime · v1.0 beta</span>
+      <span class="mono">PointNet · v1.0 beta</span>
     </div>
   </div>
 </footer>
@@ -800,7 +800,7 @@
   }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
   document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 
-  /* ================= Логика визуального анализа ================= */
+  /* ================= Логика анализа ================= */
   const dz = document.getElementById('dropzone');
   const fileInput = document.getElementById('modelFile');
   const runBtn = document.getElementById('runBtn');
@@ -809,15 +809,6 @@
   
   let selectedFile = null;
   let lastAnalysis = null;
-
-  // Имитация базы данных классов
-  const mockClasses = [
-    { name: "chair", ru: "Стул", folder: "chairs", conf: 0.94, params: { layer: "0.15 mm", infill: "20%", supports: "Да", temp: "210 °C" } },
-    { name: "car", ru: "Машина", folder: "cars", conf: 0.88, params: { layer: "0.20 mm", infill: "15%", supports: "Нет", temp: "215 °C" } },
-    { name: "lamp", ru: "Лампа", folder: "lamps", conf: 0.91, params: { layer: "0.12 mm", infill: "10%", supports: "Дерево", temp: "205 °C" } },
-    { name: "vase", ru: "Ваза", folder: "vases", conf: 0.96, params: { layer: "0.20 mm", infill: "0%", supports: "Нет", temp: "220 °C" } },
-    { name: "bracket", ru: "Крепёж", folder: "brackets", conf: 0.85, params: { layer: "0.28 mm", infill: "50%", supports: "Да", temp: "230 °C" } }
-  ];
 
   // Обработка Drag & Drop
   ['dragenter', 'dragover'].forEach(ev => {
@@ -859,124 +850,138 @@
     updateFileInfo(selectedFile);
   });
 
-  // Кнопка "Анализировать"
-  runBtn.addEventListener('click', () => {
+  // Кнопка "Анализировать" (РЕАЛЬНЫЙ ЗАПРОС К СЕРВЕРУ)
+  runBtn.addEventListener('click', async () => {
     if (!selectedFile) {
       statusEl.textContent = 'выберите файл';
       statusEl.style.color = 'var(--accent)';
       return;
     }
 
-    statusEl.textContent = 'анализ ONNX…';
+    statusEl.textContent = 'анализ PointNet…';
     statusEl.style.color = 'var(--accent)';
     runBtn.disabled = true;
     runBtnText.textContent = 'Обработка...';
 
-    // Имитация задержки работы нейросети (2 секунды)
-    setTimeout(() => {
-      // Выбираем случайный класс из "базы"
-      const randomClass = mockClasses[Math.floor(Math.random() * mockClasses.length)];
-      const confidence = Math.round((randomClass.conf - 0.05 + Math.random() * 0.1) * 100);
+    try {
+      const formData = new FormData();
+      formData.append('file', selectedFile);
 
-      // Заполняем UI
-      document.querySelector('.rc-value').textContent = randomClass.ru;
+      // Отправляем на реальный сервер
+      const response = await fetch('http://127.0.0.1:8001/analyze-model', {
+        method: 'POST',
+        body: formData
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.detail || 'Ошибка анализа');
+      }
+
+      const result = await response.json();
+      
+      // Берем данные ИЗ ОТВЕТА СЕРВЕРА
+      const confidence = Math.round(result.confidence * 100);
+      
+      document.querySelector('.rc-value').textContent = result.settings.class_name_ru || result.class;
       document.querySelector('.rc-conf').innerHTML = 
-        `Уверенность: <b>${confidence}%</b> · целевая папка: <b>/${randomClass.folder}</b>`;
-
+        `Уверенность: <b>${confidence}%</b> · топ-3: ` + 
+        result.top_predictions.map(p => p.class_name_ru || p.class).join(', ');
+        
       const params = document.querySelectorAll('.params .pv');
-      params[0].textContent = randomClass.params.layer;
-      params[1].textContent = randomClass.params.infill;
-      params[2].textContent = randomClass.params.supports;
-      params[3].textContent = randomClass.params.temp;
+      params[0].textContent = result.settings['Высота слоя'] || result.settings.layer_height || '—';
+      params[1].textContent = result.settings['Заполнение'] || result.settings.infill || '—';
+      params[2].textContent = result.settings['Поддержки'] || result.settings.supports || '—';
+      params[3].textContent = result.settings['Температура сопла'] || result.settings.nozzle_temp || '—';
 
-      // Сохраняем данные для кнопки скачивания
+      // Сохраняем для кнопки скачивания JSON
       lastAnalysis = {
         file: selectedFile.name,
-        class: randomClass.name,
-        class_ru: randomClass.ru,
-        confidence: confidence / 100,
-        target_folder: `/${randomClass.folder}`,
-        settings: {
-          layer_height: randomClass.params.layer,
-          infill: randomClass.params.infill,
-          supports: randomClass.params.supports,
-          nozzle_temp: randomClass.params.temp
-        }
+        class: result.class,
+        class_ru: result.settings.class_name_ru,
+        confidence: result.confidence,
+        target_folder: result.class,
+        settings: result.settings
       };
 
       document.getElementById('downloadJson').disabled = false;
       document.getElementById('applyMove').disabled = false;
       statusEl.textContent = 'готово';
       statusEl.style.color = 'var(--green)';
+
+    } catch (error) {
+      console.error(error);
+      statusEl.textContent = 'ошибка';
+      statusEl.style.color = 'var(--accent)';
+      alert(`Ошибка анализа: ${error.message}\nПроверьте, что сервер main.py запущен.`);
+    } finally {
       runBtn.disabled = false;
       runBtnText.textContent = 'Анализировать модель';
-
-    }, 2000);
+    }
   });
 
-  // Скачивание файла с настройками
-   // РЕАЛЬНОЕ скачивание ZIP-архива с бэкенда
+  // Скачивание JSON
+  document.getElementById('downloadJson').addEventListener('click', () => {
+    if (!lastAnalysis) return;
+    const blob = new Blob([JSON.stringify(lastAnalysis, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${selectedFile.name}.profile.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+  });
+
+  // Скачивание ZIP-архива (Переместить файл)
   document.getElementById('applyMove').addEventListener('click', async () => {
-    if (!selectedFile) return;
+    if (!selectedFile) {
+      alert('Сначала выберите 3D-модель');
+      return;
+    }
     
-    // Меняем статус на "Отправка"
-    statusEl.textContent = 'отправка на сервер…';
-    statusEl.style.color = 'var(--accent)';
     const btn = document.getElementById('applyMove');
     btn.disabled = true;
     btn.textContent = 'Формируем архив...';
+    statusEl.textContent = 'отправка на сервер…';
+    statusEl.style.color = 'var(--accent)';
 
     try {
-      // Создаем FormData и добавляем файл
       const formData = new FormData();
-      // Важно: имя поля 'files' должно совпадать с параметром в FastAPI (files: list[UploadFile])
       formData.append('files', selectedFile);
 
-      // Отправляем на бэкенд (порт 8001)
       const response = await fetch('http://127.0.0.1:8001/organize-upload', {
         method: 'POST',
         body: formData
       });
 
       if (!response.ok) {
-        const err = await response.json();
-        throw new Error(err.detail || 'Ошибка сервера');
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || `Ошибка сервера: ${response.status}`);
       }
 
-      // Получаем ZIP-архив как blob
       const blob = await response.blob();
-      
-      // Создаем ссылку для скачивания
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = '3d-helper-sorted.zip'; // Имя файла при скачивании
+      link.download = '3d-helper-sorted.zip';
       document.body.appendChild(link);
       link.click();
-      
-      // Чистим за собой
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
 
       statusEl.textContent = 'архив скачан';
       statusEl.style.color = 'var(--green)';
+      alert('Архив успешно скачан! Проверьте папку "Загрузки".');
 
     } catch (error) {
-      statusEl.textContent = 'ошибка скачивания';
+      console.error(error);
+      statusEl.textContent = 'ошибка';
       statusEl.style.color = 'var(--accent)';
-      alert(`Не удалось скачать архив: ${error.message}\nУбедитесь, что сервер на порту 8001 запущен.`);
+      alert(`Не удалось получить архив: ${error.message}\nПроверьте, что сервер на порту 8001 запущен.`);
     } finally {
       btn.disabled = false;
       btn.textContent = 'Переместить файл';
     }
-  });
-
-  // Имитация перемещения файла (кнопка "Переместить файл")
-  document.getElementById('applyMove').addEventListener('click', () => {
-    if (!lastAnalysis) return;
-    statusEl.textContent = 'журнал: файл перемещён';
-    statusEl.style.color = 'var(--green)';
-    alert(`[Журнал] Файл ${selectedFile.name} успешно перемещён в папку ${lastAnalysis.target_folder}. Действие записано в журнал.`);
   });
 
 </script>
