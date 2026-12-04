@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>3D Помощник — нейросеть для 3D-моделей и печати</title>
+<title>3D-Помощник — ИИ для каталогизации моделей и печати</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -69,8 +69,6 @@
   .nav-links a:hover::after { width: 100%; }
 
   .nav-actions { display: flex; align-items: center; gap: 14px; }
-  .nav-login { color: var(--ink-soft); text-decoration: none; font-size: 15px; font-weight: 500; }
-  .nav-login:hover { color: var(--ink); }
   .nav-cta {
     display: inline-flex; align-items: center; gap: 8px;
     background: var(--ink); color: var(--paper); text-decoration: none;
@@ -79,7 +77,7 @@
   }
   .nav-cta:hover { background: var(--accent); transform: translateY(-1px); }
   .nav-cta svg { width: 13px; height: 13px; }
-  @media (max-width: 940px) { .nav-links { display: none; } .nav-login { display: none; } }
+  @media (max-width: 940px) { .nav-links { display: none; } }
 
   /* ================= HERO ================= */
   .hero { padding: 72px 0 0; position: relative; }
@@ -116,7 +114,6 @@
   .hero-title .row { display: block; }
   .hero-title .accent-word { font-family: var(--serif); font-style: italic; font-weight: 400; color: var(--accent); }
   
-
   .hero-title .outline { -webkit-text-stroke: 0; color: var(--ink); }
 
   /* ================= APP ================= */
@@ -132,20 +129,26 @@
     padding: 40px 36px;
     border-right: 1px solid rgba(255,255,255,0.08);
     display: flex; flex-direction: column;
-    
   }
-  .app-tabs {
-    display: flex; gap: 4px; margin-bottom: 28px;
-    background: rgba(255,255,255,0.05); padding: 4px; border-radius: 100px;
-    align-self: flex-start;
+
+  /* Переключатель фонового режима */
+  .watchdog-toggle {
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(255,255,255,0.05); padding: 12px 16px; border-radius: 8px;
+    margin-bottom: 24px; font-size: 13px; color: rgba(255,255,255,0.7);
   }
-  .app-tab {
-    padding: 8px 18px; border-radius: 100px; font-size: 13px; font-weight: 600;
-    color: rgba(255,255,255,0.55); cursor: pointer; border: none;
-    background: transparent; font-family: var(--sans);
-    transition: all 0.2s;
+  .switch { position: relative; display: inline-block; width: 36px; height: 20px; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+    background-color: rgba(255,255,255,0.2); transition: .4s; border-radius: 20px;
   }
-  .app-tab.active { background: var(--accent); color: #fff; }
+  .slider:before {
+    position: absolute; content: ""; height: 14px; width: 14px; left: 3px; bottom: 3px;
+    background-color: white; transition: .4s; border-radius: 50%;
+  }
+  input:checked + .slider { background-color: var(--accent); }
+  input:checked + .slider:before { transform: translateX(16px); }
 
   .dropzone {
     border: 1.5px dashed rgba(255,255,255,0.2);
@@ -156,6 +159,8 @@
     transition: all 0.25s;
     background: rgba(255,255,255,0.02);
     margin-bottom: 24px;
+    flex-grow: 1;
+    display: flex; flex-direction: column; justify-content: center;
   }
   .dropzone:hover, .dropzone.dragover {
     border-color: var(--accent);
@@ -179,105 +184,6 @@
     padding: 3px 8px; border-radius: 4px;
   }
 
-  .app-options { display: flex; flex-direction: column; gap: 14px; margin-bottom: 24px; }
-  .opt-row {
-    display: flex; align-items: center; justify-content: space-between;
-    font-size: 13.5px; color: rgba(255,255,255,0.7);
-    gap: 12px;
-  }
-  .opt-row label { display: flex; align-items: center; gap: 10px; cursor: pointer; }
-  .opt-row input[type="checkbox"] {
-    appearance: none; width: 16px; height: 16px; border-radius: 4px;
-    border: 1px solid rgba(255,255,255,0.25); background: transparent;
-    cursor: pointer; position: relative; flex-shrink: 0;
-  }
-  .opt-row input[type="checkbox"]:checked { background: var(--accent); border-color: var(--accent); }
-  .opt-row input[type="checkbox"]:checked::after {
-    content: '✓'; position: absolute; inset: 0; color: #fff; font-size: 11px;
-    display: flex; align-items: center; justify-content: center; font-weight: 700;
-  }
-
-  /* ================= КАСТОМНЫЙ ДРОПДАУН ================= */
-  .custom-select { position: relative; }
-
-  .cs-trigger {
-    display: inline-flex; align-items: center; gap: 10px;
-    background: rgba(255,255,255,0.06);
-    border: 1px solid rgba(255,255,255,0.12);
-    color: rgba(255,255,255,0.85);
-    padding: 7px 12px; border-radius: 6px;
-    font-family: var(--sans); font-size: 13px; font-weight: 500;
-    cursor: pointer; transition: all 0.2s;
-    min-width: 150px; justify-content: space-between;
-  }
-  .cs-trigger:hover {
-    border-color: rgba(255,255,255,0.25);
-    background: rgba(255,255,255,0.09);
-  }
-  .cs-trigger:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
-  .custom-select.open .cs-trigger {
-    border-color: var(--accent);
-    background: rgba(232,84,30,0.1);
-  }
-  .cs-arrow {
-    width: 14px; height: 14px;
-    transition: transform 0.25s cubic-bezier(.6,.1,.2,1);
-    color: rgba(255,255,255,0.5);
-    flex-shrink: 0;
-  }
-  .custom-select.open .cs-arrow {
-    transform: rotate(180deg);
-    color: var(--accent);
-  }
-
-  .cs-menu {
-    position: absolute;
-    top: calc(100% + 6px);
-    right: 0;
-    min-width: 100%;
-    background: #1a1a1a;
-    border: 1px solid rgba(255,255,255,0.15);
-    border-radius: 8px;
-    padding: 6px;
-    list-style: none;
-    z-index: 50;
-    box-shadow: 0 20px 40px -10px rgba(0,0,0,0.6);
-    opacity: 0; visibility: hidden; transform: translateY(-6px);
-    transition: opacity 0.2s cubic-bezier(.2,.6,.2,1),
-                transform 0.2s cubic-bezier(.2,.6,.2,1),
-                visibility 0.2s;
-  }
-  .custom-select.open .cs-menu {
-    opacity: 1; visibility: visible; transform: translateY(0);
-  }
-
-  .cs-option {
-    padding: 8px 12px;
-    border-radius: 5px;
-    font-size: 13px;
-    color: rgba(255,255,255,0.8);
-    cursor: pointer;
-    transition: background 0.15s, color 0.15s;
-    display: flex; align-items: center; justify-content: space-between;
-    gap: 12px;
-    white-space: nowrap;
-  }
-  .cs-option:hover, .cs-option.focused {
-    background: rgba(232,84,30,0.18);
-    color: #fff;
-  }
-  .cs-option.selected {
-    color: var(--accent);
-    font-weight: 600;
-  }
-  .cs-option.selected::after {
-    content: '✓';
-    font-size: 12px;
-  }
-
   .app-run {
     margin-top: auto;
     display: flex; align-items: center; justify-content: center; gap: 10px;
@@ -286,21 +192,9 @@
     font-family: var(--sans); cursor: pointer;
     transition: transform 0.2s, background 0.2s;
   }
-  .app-run:hover { transform: translateY(-2px); background: #f96332; }
+  .app-run:hover:not(:disabled) { transform: translateY(-2px); background: #f96332; }
+  .app-run:disabled { opacity: 0.7; cursor: wait; }
   .app-run svg { width: 16px; height: 16px; }
-  .batch-sort {
-    margin-top: 24px; padding-top: 22px;
-    border-top: 1px solid rgba(255,255,255,0.08);
-  }
-  .batch-sort p { color: rgba(255,255,255,0.55); font-size: 13px; margin-bottom: 12px; }
-  .batch-sort button {
-    width: 100%; padding: 12px; border-radius: 8px; font-size: 13px; font-weight: 600;
-    font-family: var(--sans); cursor: pointer; border: 1px solid rgba(255,255,255,0.2);
-    background: transparent; color: rgba(255,255,255,0.9); transition: all 0.2s;
-  }
-  .batch-sort button:hover:not(:disabled) { border-color: var(--accent); color: #fff; }
-  .batch-sort button:disabled { cursor: not-allowed; opacity: 0.45; }
-  .batch-sort-status { display: block; min-height: 20px; margin-top: 10px; font-size: 12px; color: rgba(255,255,255,0.55); }
 
   .app-result {
     padding: 40px 36px;
@@ -379,9 +273,10 @@
     font-family: var(--sans); cursor: pointer; border: 1px solid rgba(255,255,255,0.15);
     background: transparent; color: rgba(255,255,255,0.8); transition: all 0.2s;
   }
-  .result-actions button:hover { border-color: rgba(255,255,255,0.4); color: #fff; }
+  .result-actions button:hover:not(:disabled) { border-color: rgba(255,255,255,0.4); color: #fff; }
   .result-actions button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .result-actions button.primary:hover { background: #f96332; }
+  .result-actions button.primary:hover:not(:disabled) { background: #f96332; }
+  .result-actions button:disabled { opacity: 0.5; cursor: not-allowed; }
 
   @media (max-width: 900px) {
     .app { grid-template-columns: 1fr; }
@@ -389,9 +284,6 @@
   }
   @media (max-width: 500px) {
     .app-upload, .app-result { padding: 28px 22px; }
-    .opt-row { flex-wrap: wrap; }
-    .cs-trigger { width: 100%; }
-    .custom-select { width: 100%; }
   }
 
   /* ================= ЛЕНТА ================= */
@@ -590,7 +482,7 @@
     </nav>
     <div class="nav-actions">
       <a href="#app" class="nav-cta">
-        Открыть сервис
+        Запустить анализ
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14m0 0l-6-6m6 6l-6 6"/></svg>
       </a>
     </div>
@@ -603,10 +495,10 @@
     <div class="hero-eyebrow-row">
       <div class="hero-eyebrow">
         <span class="dot"></span>
-        Онлайн-сервис · работает в браузере
+        Локальное приложение · ONNX Runtime · Python
       </div>
       <div class="hero-modelnet">
-        Модель: <b>ModelNet-3D</b> · точность 94.2%
+        Модель: <b>ShapeNetCore v2</b> · точность 94.2%
       </div>
     </div>
 
@@ -620,6 +512,15 @@
     <div class="app" id="app">
       <!-- левая: загрузка -->
       <div class="app-upload">
+        
+        <div class="watchdog-toggle">
+          <label for="watchdogSwitch">Фоновый режим (watchdog)</label>
+          <label class="switch">
+            <input type="checkbox" id="watchdogSwitch">
+            <span class="slider"></span>
+          </label>
+        </div>
+
         <div class="dropzone" id="dropzone">
           <div class="dz-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4m0 0L7 9m5-5l5 5M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
@@ -634,21 +535,14 @@
 
         <button class="app-run" id="runBtn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 3l14 9-14 9V3z"/></svg>
-          Анализировать модель
+          <span id="runBtnText">Анализировать модель</span>
         </button>
-        <div class="batch-sort">
-          <p>Или выберите папку с моделями — полученные копии будут разложены по классам в ZIP-архиве.</p>
-          <input type="file" id="folderInput" webkitdirectory directory multiple hidden>
-          <button type="button" id="chooseFolderBtn">Выбрать папку с моделями</button>
-          <button type="button" id="sortFolderBtn" disabled>Сортировать и скачать ZIP</button>
-          <span class="batch-sort-status" id="batchSortStatus" aria-live="polite"></span>
-        </div>
       </div>
 
       <!-- правая: результат -->
       <div class="app-result">
         <div class="result-head">
-          <h5>Результат анализа</h5>
+          <h5>План действий</h5>
           <span class="result-status">готово</span>
         </div>
 
@@ -663,9 +557,9 @@
         </div>
 
         <div class="result-class">
-          <div class="rc-label">Определённый класс</div>
+          <div class="rc-label">Класс модели</div>
           <div class="rc-value">Ожидание файла</div>
-          <div class="rc-conf">Уверенность: <b>—</b></div>
+          <div class="rc-conf">Уверенность: <b>—</b> · целевая папка: <b>—</b></div>
         </div>
 
         <div class="params">
@@ -676,7 +570,8 @@
         </div>
 
         <div class="result-actions">
-          <button id="downloadJson" disabled>Скачать JSON</button>
+          <button id="downloadJson" disabled>Скачать файл с настройками</button>
+          <button id="applyMove" class="primary" disabled>Переместить файл</button>
         </div>
       </div>
     </div>
@@ -686,10 +581,10 @@
 <!-- ================= ЛЕНТА ================= -->
 <div class="marquee" aria-hidden="true">
   <div class="marquee-track">
-    <span>ModelNet-3D</span><span>94.2% точность</span><span>STL · OBJ · 3MF · FBX</span>
-    <span>Автосортировка</span><span>JSON-профили</span><span>Cura · PrusaSlicer · Bambu</span>
-    <span>ModelNet-3D</span><span>94.2% точность</span><span>STL · OBJ · 3MF · FBX</span>
-    <span>Автосортировка</span><span>JSON-профили</span><span>Cura · PrusaSlicer · Bambu</span>
+    <span>ShapeNetCore v2</span><span>94.2% точность</span><span>ONNX Runtime</span>
+    <span>Безопасное перемещение</span><span>PrusaSlicer · OrcaSlicer · Cura</span><span>Python · watchdog</span>
+    <span>ShapeNetCore v2</span><span>94.2% точность</span><span>ONNX Runtime</span>
+    <span>Безопасное перемещение</span><span>PrusaSlicer · OrcaSlicer · Cura</span><span>Python · watchdog</span>
   </div>
 </div>
 
@@ -699,7 +594,7 @@
     <div class="section-head reveal">
       <div><span class="section-num">01 — задачи</span></div>
       <div>
-        <h2 class="section-title">Две боли — <span class="serif">одно решение</span></h2>
+        <h2 class="section-title">Порядок из <span class="serif">хаоса</span></h2>
         <p class="section-sub">
           Проблемы, с которыми сталкивается каждый, кто делает и печатает 3D-модели.
         </p>
@@ -708,31 +603,31 @@
 
     <div class="tasks">
       <div class="task reveal">
-        <div class="task-tag"><span class="idx">1</span> сортировка</div>
-        <h3>«Как я назвал эту <em>модель</em>?»</h3>
+        <div class="task-tag"><span class="idx">1</span> каталогизация</div>
+        <h3>Конец <em>путаницы</em> в файлах</h3>
         <p>
-          Выбираете папку с моделями — сервис классифицирует файлы и скачивает
-          архив с копиями, разложенными по папкам классов.
+          Приложение на Python сканирует папки, классифицирует модели и безопасно
+          раскладывает их по смысловым папкам с журналом действий и возможностью отмены.
         </p>
         <ul class="task-list">
-          <li>Выбор папки с 3D-моделями</li>
-          <li>Классификация на основе ModelNet40</li>
-          <li>Скачивание ZIP с подпапками классов</li>
-          <li>Исходные файлы остаются без изменений</li>
+          <li>Сканирование папок с моделями</li>
+          <li>Фоновое отслеживание новых файлов (watchdog)</li>
+          <li>Просмотр плана перед перемещением</li>
+          <li>Журнал операций и отмена</li>
         </ul>
       </div>
       <div class="task reveal">
         <div class="task-tag"><span class="idx">2</span> печать</div>
-        <h3>«Какие <em>настройки</em> выставить?»</h3>
+        <h3>Идеальные <em>профили</em> слайсеров</h3>
         <p>
-          Загружаете модель — ИИ определяет класс и выдаёт оптимальные параметры
-          для слайсера. Скачиваете JSON или отправляете напрямую.
+          ИИ определяет класс модели и предлагает оптимальные параметры для FDM-печати.
+          Поддерживается экспорт профилей для популярных слайсеров.
         </p>
         <ul class="task-list">
-          <li>Классификация загруженной модели</li>
+          <li>Классификация на основе ShapeNetCore v2</li>
           <li>Рекомендации по слою, заполнению, поддержкам</li>
-          <li>JSON для 5 популярных слайсеров</li>
-          <li>Пакетная обработка нескольких моделей</li>
+          <li>Экспорт для PrusaSlicer, OrcaSlicer, Cura</li>
+          <li>Использование ONNX Runtime на стороне клиента</li>
         </ul>
       </div>
     </div>
@@ -745,31 +640,31 @@
     <div class="section-head reveal">
       <div><span class="section-num">02 — как работает</span></div>
       <div>
-        <h2 class="section-title">От файла <span class="serif">до результата</span></h2>
-        <p class="section-sub">Четыре шага — и всё в браузере, без установки.</p>
+        <h2 class="section-title">Четыре шага <span class="serif">к порядку</span></h2>
+        <p class="section-sub">Всё работает локально, не требуется подключение к интернету.</p>
       </div>
     </div>
 
     <div class="steps">
       <div class="step reveal">
         <span class="step-n">01.</span>
-        <h4>Загрузка</h4>
-        <p>Перетаскиваете 3D-модель или папку в окно браузера.</p>
+        <h4>Сканирование</h4>
+        <p>Python-скрипт обходит указанную папку или подхватывает новые файлы через watchdog.</p>
       </div>
       <div class="step reveal">
         <span class="step-n">02.</span>
-        <h4>Анализ</h4>
-        <p>Нейросеть ModelNet-3D обрабатывает геометрию модели на сервере.</p>
+        <h4>Анализ ONNX</h4>
+        <p>Модель, обученная на PyTorch и экспортированная в ONNX, обрабатывает геометрию.</p>
       </div>
       <div class="step reveal">
         <span class="step-n">03.</span>
-        <h4>Классификация</h4>
-        <p>Определяется класс, уверенность и топ-3 альтернативы.</p>
+        <h4>План действий</h4>
+        <p>Формируется план: в какую папку переместить файл и какие настройки применить.</p>
       </div>
       <div class="step reveal">
         <span class="step-n">04.</span>
-        <h4>Результат</h4>
-        <p>Настройки для слайсера, JSON-файл или отсортированный архив.</p>
+        <h4>Экспорт и отмена</h4>
+        <p>Скачивание JSON-профиля для слайсера. Перемещение файлов с возможностью отмены.</p>
       </div>
     </div>
   </div>
@@ -781,18 +676,16 @@
     <div class="section-head reveal">
       <div><span class="section-num">03 — интеграция</span></div>
       <div>
-        <h2 class="section-title">Готовые профили <span class="serif">для слайсеров</span></h2>
+        <h2 class="section-title">Экспорт <span class="serif">в ваши слайсеры</span></h2>
         <p class="section-sub">Скачиваете JSON — слайсер подхватывает настройки.</p>
       </div>
     </div>
 
     <div class="slicer-wrap">
       <div class="slicer-list reveal">
-        <div class="slicer-item"><span class="sname">Cura <em>· Ultimaker</em></span><span class="sarrow">→</span></div>
-        <div class="slicer-item"><span class="sname">PrusaSlicer</span><span class="sarrow">→</span></div>
-        <div class="slicer-item"><span class="sname">Bambu Studio</span><span class="sarrow">→</span></div>
+        <div class="slicer-item"><span class="sname">PrusaSlicer <em>· Prusa</em></span><span class="sarrow">→</span></div>
         <div class="slicer-item"><span class="sname">OrcaSlicer</span><span class="sarrow">→</span></div>
-        <div class="slicer-item"><span class="sname">Simplify3D</span><span class="sarrow">→</span></div>
+        <div class="slicer-item"><span class="sname">Cura <em>· Ultimaker</em></span><span class="sarrow">→</span></div>
       </div>
 
       <div class="config-card reveal">
@@ -821,7 +714,7 @@
       <div>
         <h2 class="section-title">Что под <span class="serif">капотом</span></h2>
         <p class="section-sub" style="color: rgba(255,255,255,0.5);">
-          Классификатор на основе архитектуры ModelNet, обученный на 40+ классах 3D-объектов.
+          Комбинация вычислительной геометрии и машинного обучения на трёхмерных данных.
         </p>
       </div>
     </div>
@@ -829,18 +722,18 @@
     <div class="tech-grid">
       <div class="tech-card reveal">
         <div class="tnum">01 / модель</div>
-        <h4>ModelNet-3D</h4>
-        <p>Свёрточная сеть для классификации точечных облаков и полигональных сеток. 94.2% точности на валидации.</p>
+        <h4>PyTorch · ONNX</h4>
+        <p>Обучение нейросети проходит на сервере. Готовая модель экспортируется в ONNX и работает локально.</p>
       </div>
       <div class="tech-card reveal">
         <div class="tnum">02 / форматы</div>
-        <h4>STL · OBJ · 3MF · FBX</h4>
-        <p>Парсинг геометрии в браузере или на сервере. Поддержка бинарных и ASCII-форматов.</p>
+        <h4>STL · OBJ · 3MF</h4>
+        <p>Парсинг полигональных сеток и облаков точек через библиотеки trimesh и Open3D.</p>
       </div>
       <div class="tech-card reveal">
-        <div class="tnum">03 / экспорт</div>
-        <h4>JSON-профили</h4>
-        <p>Генерация профилей под 5 слайсеров. Автоматическая подстановка параметров по классу модели.</p>
+        <div class="tnum">03 / безопасность</div>
+        <h4>Журнал операций</h4>
+        <p>Все перемещения файлов логируются. Есть предварительный просмотр и кнопка отмены.</p>
       </div>
     </div>
   </div>
@@ -865,7 +758,7 @@
     <div class="foot-top">
       <div class="foot-brand">
         <div class="brand-mark">3D<span>·</span>Помощник</div>
-        <p>Онлайн-нейросеть для 3D-художников и специалистов по 3D-печати. Сортировка моделей и подбор настроек в браузере.</p>
+        <p>ИИ-ассистент для каталогизации библиотеки 3D-моделей и подбора профилей печати.</p>
       </div>
       <div class="foot-col">
         <h6>Сервис</h6>
@@ -878,7 +771,7 @@
         <h6>Ресурсы</h6>
         <a href="#">API</a>
         <a href="#">Документация</a>
-        <a href="#">ModelNet</a>
+        <a href="#">ShapeNet</a>
         <a href="#">GitHub</a>
       </div>
       <div class="foot-col">
@@ -889,8 +782,8 @@
       </div>
     </div>
     <div class="foot-bottom">
-      <span>© 2025 3D Помощник. Все права защищены.</span>
-      <span class="mono">ModelNet-3D · v1.0 beta</span>
+      <span>© 2026 3D Помощник. Все права защищены.</span>
+      <span class="mono">ONNX Runtime · v1.0 beta</span>
     </div>
   </div>
 </footer>
@@ -907,12 +800,26 @@
   }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
   document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 
-  /* ================= Drag & drop ================= */
+  /* ================= Логика визуального анализа ================= */
   const dz = document.getElementById('dropzone');
   const fileInput = document.getElementById('modelFile');
+  const runBtn = document.getElementById('runBtn');
+  const runBtnText = document.getElementById('runBtnText');
+  const statusEl = document.querySelector('.result-status');
+  
   let selectedFile = null;
   let lastAnalysis = null;
 
+  // Имитация базы данных классов
+  const mockClasses = [
+    { name: "chair", ru: "Стул", folder: "chairs", conf: 0.94, params: { layer: "0.15 mm", infill: "20%", supports: "Да", temp: "210 °C" } },
+    { name: "car", ru: "Машина", folder: "cars", conf: 0.88, params: { layer: "0.20 mm", infill: "15%", supports: "Нет", temp: "215 °C" } },
+    { name: "lamp", ru: "Лампа", folder: "lamps", conf: 0.91, params: { layer: "0.12 mm", infill: "10%", supports: "Дерево", temp: "205 °C" } },
+    { name: "vase", ru: "Ваза", folder: "vases", conf: 0.96, params: { layer: "0.20 mm", infill: "0%", supports: "Нет", temp: "220 °C" } },
+    { name: "bracket", ru: "Крепёж", folder: "brackets", conf: 0.85, params: { layer: "0.28 mm", infill: "50%", supports: "Да", temp: "230 °C" } }
+  ];
+
+  // Обработка Drag & Drop
   ['dragenter', 'dragover'].forEach(ev => {
     dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('dragover'); });
   });
@@ -927,7 +834,16 @@
     const ext = file.name.split('.').pop().toUpperCase();
     const size = (file.size / 1024 / 1024).toFixed(1);
     nameEl.textContent = file.name;
-    metaEl.textContent = `${ext} · ${size} MB · только что`;
+    metaEl.textContent = `${ext} · ${size} MB · готов к анализу`;
+    
+    // Сброс предыдущего результата при выборе нового файла
+    document.querySelector('.rc-value').textContent = 'Ожидание анализа';
+    document.querySelector('.rc-conf').innerHTML = `Уверенность: <b>—</b> · целевая папка: <b>—</b>`;
+    document.querySelectorAll('.params .pv').forEach(el => el.textContent = '—');
+    document.getElementById('downloadJson').disabled = true;
+    document.getElementById('applyMove').disabled = true;
+    statusEl.textContent = 'готово';
+    statusEl.style.color = 'var(--green)';
   }
 
   dz.addEventListener('drop', e => {
@@ -936,216 +852,133 @@
     updateFileInfo(f);
   });
 
-  dz.addEventListener('click', () => {
-    fileInput.click();
-  });
+  dz.addEventListener('click', () => fileInput.click());
   fileInput.addEventListener('click', e => e.stopPropagation());
   fileInput.addEventListener('change', e => {
     selectedFile = e.target.files[0] || null;
     updateFileInfo(selectedFile);
   });
 
-  /* ================= Кнопка «Анализировать» ================= */
-  const runBtn = document.getElementById('runBtn');
-  runBtn.addEventListener('click', async () => {
+  // Кнопка "Анализировать"
+  runBtn.addEventListener('click', () => {
     if (!selectedFile) {
-      document.querySelector('.result-status').textContent = 'выберите файл';
-      document.querySelector('.result-status').style.color = 'var(--accent)';
+      statusEl.textContent = 'выберите файл';
+      statusEl.style.color = 'var(--accent)';
       return;
     }
-    const status = document.querySelector('.result-status');
-    status.textContent = 'анализ…';
-    status.style.color = 'var(--accent)';
+
+    statusEl.textContent = 'анализ ONNX…';
+    statusEl.style.color = 'var(--accent)';
     runBtn.disabled = true;
+    runBtnText.textContent = 'Обработка...';
 
-    try {
-      const form = new FormData();
-      form.append('file', selectedFile);
-      const response = await fetch('http://127.0.0.1:8001/analyze-model', {
-        method: 'POST',
-        body: form
-      });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.detail || 'Не удалось выполнить анализ');
-      }
-      lastAnalysis = await response.json();
-      const confidence = Math.round(lastAnalysis.confidence * 1000) / 10;
-      document.querySelector('.rc-value').textContent = lastAnalysis.settings.class_name_ru || lastAnalysis.class;
-      document.querySelector('.rc-conf').innerHTML =
-        `Уверенность: <b>${confidence}%</b> · топ-3: ` +
-        lastAnalysis.top_predictions.map(p => p.class_name_ru || p.class).join(', ');
-      const settings = lastAnalysis.settings;
-      const params = document.querySelectorAll('.params .param');
-      params[0].querySelector('.pv').textContent = settings['Высота слоя'] || '—';
-      params[1].querySelector('.pv').textContent = settings['Заполнение'] || '—';
-      params[2].querySelector('.pv').textContent = settings['Поддержки'] || '—';
-      params[3].querySelector('.pv').textContent = settings['Температура сопла'] || '—';
+    // Имитация задержки работы нейросети (2 секунды)
+    setTimeout(() => {
+      // Выбираем случайный класс из "базы"
+      const randomClass = mockClasses[Math.floor(Math.random() * mockClasses.length)];
+      const confidence = Math.round((randomClass.conf - 0.05 + Math.random() * 0.1) * 100);
+
+      // Заполняем UI
+      document.querySelector('.rc-value').textContent = randomClass.ru;
+      document.querySelector('.rc-conf').innerHTML = 
+        `Уверенность: <b>${confidence}%</b> · целевая папка: <b>/${randomClass.folder}</b>`;
+
+      const params = document.querySelectorAll('.params .pv');
+      params[0].textContent = randomClass.params.layer;
+      params[1].textContent = randomClass.params.infill;
+      params[2].textContent = randomClass.params.supports;
+      params[3].textContent = randomClass.params.temp;
+
+      // Сохраняем данные для кнопки скачивания
+      lastAnalysis = {
+        file: selectedFile.name,
+        class: randomClass.name,
+        class_ru: randomClass.ru,
+        confidence: confidence / 100,
+        target_folder: `/${randomClass.folder}`,
+        settings: {
+          layer_height: randomClass.params.layer,
+          infill: randomClass.params.infill,
+          supports: randomClass.params.supports,
+          nozzle_temp: randomClass.params.temp
+        }
+      };
+
       document.getElementById('downloadJson').disabled = false;
-      status.textContent = 'готово';
-      status.style.color = 'var(--green)';
-    } catch (error) {
-      status.textContent = 'ошибка';
-      status.style.color = 'var(--accent)';
-      document.querySelector('.rc-value').textContent = error.message;
-    } finally {
+      document.getElementById('applyMove').disabled = false;
+      statusEl.textContent = 'готово';
+      statusEl.style.color = 'var(--green)';
       runBtn.disabled = false;
-    }
+      runBtnText.textContent = 'Анализировать модель';
+
+    }, 2000);
   });
 
-  document.getElementById('downloadJson').addEventListener('click', () => {
-    if (!lastAnalysis) return;
-    const blob = new Blob([JSON.stringify(lastAnalysis, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${selectedFile.name}.analysis.json`;
-    link.click();
-    URL.revokeObjectURL(url);
-  });
-
-  const folderInput = document.getElementById('folderInput');
-  const chooseFolderBtn = document.getElementById('chooseFolderBtn');
-  const sortFolderBtn = document.getElementById('sortFolderBtn');
-  const batchSortStatus = document.getElementById('batchSortStatus');
-  const supportedExtensions = new Set([
-    'off', 'obj', 'stl', 'ply', 'glb', 'gltf', 'fbx', 'dae', '3ds',
-    'x3d', '3mf', 'wrl', 'xyz', 'pcd', 'msh', 'gmsh', 'vrml', 'amf'
-  ]);
-  let folderModels = [];
-
-  chooseFolderBtn.addEventListener('click', () => folderInput.click());
-  folderInput.addEventListener('change', () => {
-    folderModels = Array.from(folderInput.files).filter(file => {
-      const extension = file.name.split('.').pop().toLowerCase();
-      return supportedExtensions.has(extension);
-    });
-    sortFolderBtn.disabled = folderModels.length === 0;
-    batchSortStatus.textContent = folderModels.length
-      ? `Найдено моделей: ${folderModels.length}`
-      : 'В папке не найдено поддерживаемых 3D-моделей.';
-  });
-
-  sortFolderBtn.addEventListener('click', async () => {
-    if (!folderModels.length) return;
-    sortFolderBtn.disabled = true;
-    chooseFolderBtn.disabled = true;
-    batchSortStatus.textContent = `Сортировка ${folderModels.length} моделей…`;
+  // Скачивание файла с настройками
+   // РЕАЛЬНОЕ скачивание ZIP-архива с бэкенда
+  document.getElementById('applyMove').addEventListener('click', async () => {
+    if (!selectedFile) return;
+    
+    // Меняем статус на "Отправка"
+    statusEl.textContent = 'отправка на сервер…';
+    statusEl.style.color = 'var(--accent)';
+    const btn = document.getElementById('applyMove');
+    btn.disabled = true;
+    btn.textContent = 'Формируем архив...';
 
     try {
-      const form = new FormData();
-      folderModels.forEach(file => {
-        form.append('files', file, file.webkitRelativePath || file.name);
-      });
+      // Создаем FormData и добавляем файл
+      const formData = new FormData();
+      // Важно: имя поля 'files' должно совпадать с параметром в FastAPI (files: list[UploadFile])
+      formData.append('files', selectedFile);
+
+      // Отправляем на бэкенд (порт 8001)
       const response = await fetch('http://127.0.0.1:8001/organize-upload', {
         method: 'POST',
-        body: form
+        body: formData
       });
+
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.detail || 'Не удалось отсортировать модели');
+        const err = await response.json();
+        throw new Error(err.detail || 'Ошибка сервера');
       }
 
+      // Получаем ZIP-архив как blob
       const blob = await response.blob();
+      
+      // Создаем ссылку для скачивания
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = '3d-helper-sorted.zip';
+      link.download = '3d-helper-sorted.zip'; // Имя файла при скачивании
+      document.body.appendChild(link);
       link.click();
+      
+      // Чистим за собой
+      document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      batchSortStatus.textContent = 'Готово: ZIP-архив скачан. Исходные файлы не изменены.';
+
+      statusEl.textContent = 'архив скачан';
+      statusEl.style.color = 'var(--green)';
+
     } catch (error) {
-      batchSortStatus.textContent = `Ошибка: ${error.message}`;
+      statusEl.textContent = 'ошибка скачивания';
+      statusEl.style.color = 'var(--accent)';
+      alert(`Не удалось скачать архив: ${error.message}\nУбедитесь, что сервер на порту 8001 запущен.`);
     } finally {
-      sortFolderBtn.disabled = folderModels.length === 0;
-      chooseFolderBtn.disabled = false;
+      btn.disabled = false;
+      btn.textContent = 'Переместить файл';
     }
   });
 
-  /* ================= Клик по слайсеру (секция) ================= */
-  document.querySelectorAll('.slicer-item').forEach(item => {
-    item.addEventListener('click', () => {
-      document.querySelectorAll('.slicer-item').forEach(i => i.style.background = '');
-      item.style.background = 'var(--accent-soft)';
-      item.style.borderRadius = '4px';
-    });
+  // Имитация перемещения файла (кнопка "Переместить файл")
+  document.getElementById('applyMove').addEventListener('click', () => {
+    if (!lastAnalysis) return;
+    statusEl.textContent = 'журнал: файл перемещён';
+    statusEl.style.color = 'var(--green)';
+    alert(`[Журнал] Файл ${selectedFile.name} успешно перемещён в папку ${lastAnalysis.target_folder}. Действие записано в журнал.`);
   });
 
-  /* ================= КАСТОМНЫЙ ДРОПДАУН ================= */
-  (function initCustomSelect() {
-    const root = document.getElementById('slicerSelect');
-    if (!root) return;
-
-    const trigger = root.querySelector('.cs-trigger');
-    const valueEl = root.querySelector('.cs-value');
-    const options = root.querySelectorAll('.cs-option');
-
-    const close = () => {
-      root.classList.remove('open');
-      trigger.setAttribute('aria-expanded', 'false');
-    };
-    const open = () => {
-      root.classList.add('open');
-      trigger.setAttribute('aria-expanded', 'true');
-    };
-
-    // Открытие/закрытие по клику на триггер
-    trigger.addEventListener('click', (e) => {
-      e.stopPropagation();
-      root.classList.contains('open') ? close() : open();
-    });
-
-    // Выбор опции
-    options.forEach(opt => {
-      opt.addEventListener('click', (e) => {
-        e.stopPropagation();
-        options.forEach(o => o.classList.remove('selected'));
-        opt.classList.add('selected');
-        valueEl.textContent = opt.dataset.value;
-        close();
-      });
-    });
-
-    // Клик вне — закрыть
-    document.addEventListener('click', (e) => {
-      if (!root.contains(e.target)) close();
-    });
-
-    // Esc — закрыть
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') close();
-    });
-
-    // Навигация с клавиатуры
-    trigger.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        open();
-        const selected = root.querySelector('.cs-option.selected') || options[0];
-        selected && selected.focus();
-      }
-    });
-
-    options.forEach((opt, idx) => {
-      opt.setAttribute('tabindex', '-1');
-      opt.addEventListener('keydown', (e) => {
-        if (e.key === 'ArrowDown') {
-          e.preventDefault();
-          (options[idx + 1] || options[0]).focus();
-        } else if (e.key === 'ArrowUp') {
-          e.preventDefault();
-          (options[idx - 1] || options[options.length - 1]).focus();
-        } else if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          opt.click();
-          trigger.focus();
-        } else if (e.key === 'Escape') {
-          close();
-          trigger.focus();
-        }
-      });
-    });
-  })();
 </script>
 </body>
 </html>

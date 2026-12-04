@@ -1,4 +1,3 @@
-
 import json
 import os
 import shutil
@@ -7,7 +6,7 @@ import tempfile
 import uuid
 import zipfile
 from pathlib import Path
-from typing import Any
+from typing import Any, List
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
@@ -87,6 +86,10 @@ class OrganizeRequest(ScanRequest):
 
 class UndoRequest(BaseModel):
     operation_id: str
+
+
+class DownloadClassifiedRequest(BaseModel):
+    path: str
 
 
 def operations_directory() -> Path:
@@ -691,3 +694,85 @@ async def organize_uploaded_models(files: list[UploadFile] = File(...)) -> FileR
             await upload.close()
         if not response_ready:
             shutil.rmtree(temporary_directory, ignore_errors=True)
+
+
+# =========================================================================
+# НОВЫЙ ЭНДПОИНТ: Скачивание классифицированных файлов (ZIP) по локальному пути
+# =========================================================================
+@app.post("/download-classified", response_class=FileResponse)
+async def download_classified_zip(request: DownloadClassifiedRequest):
+    """
+    Принимает локальный путь к файлу или папке, классифицирует модели 
+    и возвращает ZIP-архив, где файлы разложены по папкам классов.
+    Если файл с таким именем уже есть в архиве, добавляется суффикс.
+    """
+    source_path = Path(request.path).expanduser().resolve()
+    if not source_path.exists():
+        raise HTTPException(status_code=404, detail="Файл или папка не найдены")
+
+    # 1. Собираем список файлов для обработки
+    files_to_process = []
+    if source_path.is_file():
+        if source_path.suffix.lower() in SUPPORTED_FORMATS:
+            files_to_process.append(source_path)
+        else:
+            raise HTTPException(status_code=422, detail="Неподдерживаемый формат файла")
+    elif source_path.is_dir():
+        # Ищем все 3D-файлы в папке (рекурсивно)
+        files_to_process = find_model_files(
+            source_path, 
+            recursive=True, 
+            extensions=normalized_formats(list(SUPPORTED_FORMATS))
+        )
+    else:
+        raise HTTPException(status_code=400, detail="Неверный путь")
+
+    if not files_to_process:
+        raise HTTPException(status_code=422, detail="Не найдено подходящих 3D-файлов для классификации")
+
+    # 2. Создаем временную директорию для архива
+    temp_dir = Path(tempfile.mkdtemp(prefix="3d-classified-zip-"))
+    zip_path = temp_dir / "classified_models.zip"
+    used_names = set()
+    
+    try:
+        with zipfile.ZipFile(zip_path, mode="w", compression=zipfile.ZIP_DEFLATED) as archive:
+            for file_path in files_to_process:
+                # Классифицируем файл
+                result = await run_in_threadpool(classify_path, file_path)
+                
+                if "error" in result:
+                    # Если не удалось классифицировать, кидаем в папку _errors
+                    class_name = "_errors"
+                    archive_name = f"{class_name}/{file_path.name}"
+                else:
+                    class_name = result["class"]  # Например, 'table'
+                    archive_name = f"{class_name}/{file_path.name}"
+
+                # 3. Обработка коллизий имен (если такая модель уже скачивалась)
+                stem = Path(archive_name).stem
+                suffix = Path(archive_name).suffix
+                directory = Path(archive_name).parent
+                counter = 1
+                
+                while archive_name.casefold() in used_names:
+                    # Если имя занято, добавляем _1, _2 и т.д. (кидаем в ту же папку)
+                    archive_name = f"{directory}/{stem}_{counter}{suffix}"
+                    counter += 1
+                
+                used_names.add(archive_name.casefold())
+                
+                # 4. Записываем файл в архив
+                archive.write(file_path, archive_name)
+
+        # 5. Возвращаем ZIP на скачивание
+        return FileResponse(
+            path=zip_path,
+            media_type="application/zip",
+            filename="3d-classified-models.zip",
+            background=BackgroundTask(shutil.rmtree, temp_dir, ignore_errors=True)
+        )
+        
+    except Exception as exc:
+        shutil.rmtree(temp_dir, ignore_errors=True)
+        raise HTTPException(status_code=500, detail=f"Ошибка при создании архива: {exc}")
