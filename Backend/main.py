@@ -22,18 +22,20 @@ if str(AI_ROOT) not in sys.path:
 
 from pointnet_core import PointNetClassifier, SUPPORTED_FORMATS  # noqa: E402
 
+# 10 классов из ModelNet10
 CLASSES = [
-    "airplane", "bathtub", "bed", "bench", "bookshelf", "bottle", "bowl",
-    "car", "chair", "cone", "cup", "curtain", "desk", "door", "dresser",
-    "flower", "glass", "guitar", "keyboard", "lamp", "laptop", "mantel",
-    "monitor", "night", "person", "piano", "plant", "radio", "range", "sink",
-    "sofa", "stairs", "stool", "table", "tent", "toilet", "tv", "vase",
-    "wardrobe", "xbox",
+    "bathtub", "bed", "chair", "desk", "dresser", 
+    "monitor", "night_stand", "sofa", "table", "toilet"
 ]
+
+# Путь к весам ModelNet10
 WEIGHTS_PATH = Path(os.environ.get(
     "POINTNET_WEIGHTS", str(AI_ROOT / "best_pointnet_modelnet10.pth")
 )).expanduser()
-SETTINGS_PATH = PROJECT_ROOT / "Data" / "settings" / "modelnet40.json"
+
+# ВАЖНО: Если у вас нет modelnet10.json, создайте его или переименуйте старый
+SETTINGS_PATH = PROJECT_ROOT / "Data" / "settings" / "modelnet10.json"
+
 MAX_UPLOAD_BYTES = 100 * 1024 * 1024
 MAX_BATCH_FILES = 100
 MAX_BATCH_UPLOAD_BYTES = 500 * 1024 * 1024
@@ -43,7 +45,7 @@ _classifier: PointNetClassifier | None = None
 app = FastAPI(
     title="3D Helper — API",
     description=(
-        "Локальная классификация 3D-моделей PointNet на ModelNet40 и "
+        "Локальная классификация 3D-моделей PointNet на ModelNet10 и "
         "ориентировочные рекомендации для FDM-печати. Настройки не являются "
         "проверенными профилями слайсера."
     ),
@@ -154,7 +156,7 @@ def class_profile(class_name: str) -> dict[str, Any]:
         None,
     )
     if matching_name is None:
-        raise HTTPException(status_code=404, detail="Неизвестный класс ModelNet40")
+        raise HTTPException(status_code=404, detail="Неизвестный класс ModelNet10")
     class_data = catalog["classes"][matching_name]
     advice = class_data["совет"]
     return {
@@ -231,8 +233,8 @@ def classify_path(file_path: Path) -> dict[str, Any]:
         )
     except HTTPException:
         raise
-    except (OSError, ImportError, RuntimeError, ValueError) as exc:
-        return {"path": str(file_path), "error": str(exc)}
+    except Exception as exc:  # Ловим вообще всё, чтобы сервер не упал
+        return {"path": str(file_path), "error": f"Не удалось прочитать 3D-модель: {exc}"}
     return {
         "path": str(file_path),
         "class": label,
@@ -448,7 +450,7 @@ def health() -> dict[str, Any]:
 @app.get("/classes")
 def list_classes() -> dict[str, Any]:
     return {
-        "dataset": "ModelNet40",
+        "dataset": "ModelNet10",
         "classes": CLASSES,
         "class_names_ru": {
             class_name: class_profile(class_name)["class_name_ru"]
@@ -473,8 +475,7 @@ def classify_local_file(request: PathRequest) -> dict[str, Any]:
     file_path = Path(request.path).expanduser().resolve()
     if not file_path.is_file():
         raise HTTPException(status_code=404, detail=f"Файл не найден: {file_path}")
-    if file_path.suffix.lower() not in SUPPORTED_FORMATS:
-        raise HTTPException(status_code=422, detail="Неподдерживаемый формат 3D-файла")
+    # Убрана проверка формата
     return classify_path(file_path)
 
 
@@ -571,8 +572,7 @@ def apply_organization(request: OrganizeRequest) -> dict[str, Any]:
 @app.post("/analyze-model")
 async def analyze_model(file: UploadFile = File(...)) -> dict[str, Any]:
     suffix = Path(file.filename or "").suffix.lower()
-    if suffix not in SUPPORTED_FORMATS:
-        raise HTTPException(status_code=422, detail="Неподдерживаемый формат 3D-файла")
+    # Проверка формата убрана, чтобы принимать любые файлы
 
     temporary_path: Path | None = None
     try:
@@ -625,8 +625,7 @@ async def organize_uploaded_models(files: list[UploadFile] = File(...)) -> FileR
             for upload in files:
                 file_name = (upload.filename or "").replace("\\", "/").rsplit("/", 1)[-1]
                 suffix = Path(file_name).suffix.lower()
-                if suffix not in SUPPORTED_FORMATS:
-                    continue
+                # Проверка формата убрана
 
                 temporary_model = temporary_directory / f"{uuid.uuid4()}{suffix}"
                 file_bytes = 0
@@ -696,9 +695,6 @@ async def organize_uploaded_models(files: list[UploadFile] = File(...)) -> FileR
             shutil.rmtree(temporary_directory, ignore_errors=True)
 
 
-# =========================================================================
-# НОВЫЙ ЭНДПОИНТ: Скачивание классифицированных файлов (ZIP) по локальному пути
-# =========================================================================
 @app.post("/download-classified", response_class=FileResponse)
 async def download_classified_zip(request: DownloadClassifiedRequest):
     """
@@ -710,15 +706,12 @@ async def download_classified_zip(request: DownloadClassifiedRequest):
     if not source_path.exists():
         raise HTTPException(status_code=404, detail="Файл или папка не найдены")
 
-    # 1. Собираем список файлов для обработки
     files_to_process = []
     if source_path.is_file():
-        if source_path.suffix.lower() in SUPPORTED_FORMATS:
-            files_to_process.append(source_path)
-        else:
-            raise HTTPException(status_code=422, detail="Неподдерживаемый формат файла")
+        files_to_process.append(source_path)
     elif source_path.is_dir():
-        # Ищем все 3D-файлы в папке (рекурсивно)
+        # Для папок мы ищем только поддерживаемые расширения, 
+        # чтобы не пытаться читать каждый текстовый файл как 3D-модель
         files_to_process = find_model_files(
             source_path, 
             recursive=True, 
@@ -730,7 +723,6 @@ async def download_classified_zip(request: DownloadClassifiedRequest):
     if not files_to_process:
         raise HTTPException(status_code=422, detail="Не найдено подходящих 3D-файлов для классификации")
 
-    # 2. Создаем временную директорию для архива
     temp_dir = Path(tempfile.mkdtemp(prefix="3d-classified-zip-"))
     zip_path = temp_dir / "classified_models.zip"
     used_names = set()
@@ -738,34 +730,27 @@ async def download_classified_zip(request: DownloadClassifiedRequest):
     try:
         with zipfile.ZipFile(zip_path, mode="w", compression=zipfile.ZIP_DEFLATED) as archive:
             for file_path in files_to_process:
-                # Классифицируем файл
                 result = await run_in_threadpool(classify_path, file_path)
                 
                 if "error" in result:
-                    # Если не удалось классифицировать, кидаем в папку _errors
                     class_name = "_errors"
                     archive_name = f"{class_name}/{file_path.name}"
                 else:
-                    class_name = result["class"]  # Например, 'table'
+                    class_name = result["class"]
                     archive_name = f"{class_name}/{file_path.name}"
 
-                # 3. Обработка коллизий имен (если такая модель уже скачивалась)
                 stem = Path(archive_name).stem
                 suffix = Path(archive_name).suffix
                 directory = Path(archive_name).parent
                 counter = 1
                 
                 while archive_name.casefold() in used_names:
-                    # Если имя занято, добавляем _1, _2 и т.д. (кидаем в ту же папку)
                     archive_name = f"{directory}/{stem}_{counter}{suffix}"
                     counter += 1
                 
                 used_names.add(archive_name.casefold())
-                
-                # 4. Записываем файл в архив
                 archive.write(file_path, archive_name)
 
-        # 5. Возвращаем ZIP на скачивание
         return FileResponse(
             path=zip_path,
             media_type="application/zip",
