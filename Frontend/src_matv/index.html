@@ -69,6 +69,11 @@
   .nav-links a:hover::after { width: 100%; }
 
   .nav-actions { display: flex; align-items: center; gap: 14px; }
+  .nav-sort {
+    color: var(--ink-soft); text-decoration: none; font-size: 14px; font-weight: 600;
+    transition: color 0.2s;
+  }
+  .nav-sort:hover { color: var(--accent); }
   .nav-cta {
     display: inline-flex; align-items: center; gap: 8px;
     background: var(--ink); color: var(--paper); text-decoration: none;
@@ -77,7 +82,10 @@
   }
   .nav-cta:hover { background: var(--accent); transform: translateY(-1px); }
   .nav-cta svg { width: 13px; height: 13px; }
-  @media (max-width: 940px) { .nav-links { display: none; } }
+  @media (max-width: 940px) {
+    .nav-links { display: none; }
+    .nav-sort { display: none; }
+  }
 
   /* ================= HERO ================= */
   .hero { padding: 72px 0 0; position: relative; }
@@ -130,6 +138,24 @@
     border-right: 1px solid rgba(255,255,255,0.08);
     display: flex; flex-direction: column;
   }
+
+  .mode-switch {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    padding: 5px; margin-bottom: 22px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 999px;
+  }
+  .mode-switch button {
+    border: none; background: transparent; color: rgba(255,255,255,0.5);
+    font-family: var(--sans); font-size: 13px; font-weight: 600;
+    padding: 10px 12px; border-radius: 999px; cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+  }
+  .mode-switch button.active {
+    background: rgba(255,255,255,0.1); color: #fff;
+  }
+  .mode-switch button:hover:not(.active) { color: rgba(255,255,255,0.8); }
 
   .dropzone {
     border: 1.5px dashed rgba(255,255,255,0.2);
@@ -456,12 +482,15 @@
       <div class="brand-sub">beta</div>
     </div>
     <nav class="nav-links">
+      <a href="#app">Анализ</a>
+      <a href="#app" data-mode="folder">Сортировка</a>
       <a href="#tasks">Задачи</a>
       <a href="#steps">Как работает</a>
       <a href="#slicers">Слайсеры</a>
       <a href="#tech">Технология</a>
     </nav>
     <div class="nav-actions">
+      <a href="#app" data-mode="folder" class="nav-sort">Сортировать папку</a>
       <a href="#app" class="nav-cta">
         Запустить анализ
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14m0 0l-6-6m6 6l-6 6"/></svg>
@@ -493,21 +522,26 @@
     <div class="app" id="app">
       <!-- левая: загрузка -->
       <div class="app-upload">
-        
+        <div class="mode-switch" role="tablist" aria-label="Режим работы">
+          <button type="button" id="modeFile" class="active" role="tab" aria-selected="true">Один файл</button>
+          <button type="button" id="modeFolder" role="tab" aria-selected="false">Папка моделей</button>
+        </div>
+
         <div class="dropzone" id="dropzone">
-          <div class="dz-icon">
+          <div class="dz-icon" id="dzIcon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4m0 0L7 9m5-5l5 5M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
           </div>
-          <h4>Перетащите 3D-модель</h4>
-          <p>или нажмите, чтобы выбрать файл</p>
+          <h4 id="dzTitle">Перетащите 3D-модель</h4>
+          <p id="dzHint">или нажмите, чтобы выбрать файл</p>
           <div class="formats">
             <span>STL</span><span>OBJ</span><span>PLY</span><span>OFF</span>
           </div>
-          <input type="file" id="modelFile" hidden>
+          <input type="file" id="modelFile" accept=".stl,.obj,.ply,.off,.glb,.gltf,.fbx,.3mf" hidden>
+          <input type="file" id="folderInput" webkitdirectory directory multiple hidden>
         </div>
 
         <button class="app-run" id="runBtn">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 3l14 9-14 9V3z"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" id="runBtnIcon"><path d="M5 3l14 9-14 9V3z"/></svg>
           <span id="runBtnText">Анализировать модель</span>
         </button>
       </div>
@@ -515,7 +549,7 @@
       <!-- правая: результат -->
       <div class="app-result">
         <div class="result-head">
-          <h5>План действий</h5>
+          <h5 id="resultHeadLabel">План действий</h5>
           <span class="result-status">готово</span>
         </div>
 
@@ -530,21 +564,24 @@
         </div>
 
         <div class="result-class">
-          <div class="rc-label">Класс модели</div>
-          <div class="rc-value">Ожидание файла</div>
-          <div class="rc-conf">Уверенность: <b>—</b> · целевая папка: <b>—</b></div>
+          <div class="rc-label" id="rcLabel">Класс модели</div>
+          <div class="rc-value" id="rcValue">Ожидание файла</div>
+          <div class="rc-conf" id="rcConf">Уверенность: <b>—</b> · целевая папка: <b>—</b></div>
         </div>
 
-        <div class="params">
+        <div class="params" id="paramsBlock">
           <div class="param"><span class="pk">Высота слоя</span><span class="pv accent">—</span></div>
           <div class="param"><span class="pk">Заполнение</span><span class="pv">—</span></div>
           <div class="param"><span class="pk">Поддержки</span><span class="pv">—</span></div>
           <div class="param"><span class="pk">Температура сопла</span><span class="pv">—</span></div>
         </div>
 
-        <div class="result-actions">
+        <div class="result-actions" id="fileActions">
           <button id="downloadJson" disabled>Скачать файл с настройками</button>
-          <button id="applyMove" class="primary" disabled>Переместить файл</button>
+          <button id="applyMove" class="primary" disabled>Скачать ZIP по классу</button>
+        </div>
+        <div class="result-actions" id="folderActions" hidden>
+          <button id="sortFolderBtn" class="primary" disabled style="flex:1">Сортировать по классам</button>
         </div>
       </div>
     </div>
@@ -716,9 +753,9 @@
 <section class="cta-section">
   <div class="wrap">
     <h2 class="reveal">Попробуйте <em>прямо сейчас</em></h2>
-    <p class="reveal">Загрузите модель — получите её классификацию и настройки печати за несколько секунд. Без регистрации.</p>
-    <a href="#app" class="cta-btn reveal">
-      Открыть сервис
+    <p class="reveal">Проанализируйте одну модель или отсортируйте целую папку по классам PointNet — за несколько секунд, без регистрации.</p>
+    <a href="#app" class="cta-btn reveal" data-mode="folder">
+      Сортировать папку
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14m0 0l-6-6m6 6l-6 6"/></svg>
     </a>
     <div class="cta-note reveal">Бесплатно · без установки · работает в браузере</div>
@@ -735,10 +772,10 @@
       </div>
       <div class="foot-col">
         <h6>Сервис</h6>
-        <a href="#app">Открыть</a>
+        <a href="#app">Анализ модели</a>
+        <a href="#app" data-mode="folder">Сортировка папки</a>
         <a href="#tasks">Задачи</a>
         <a href="#steps">Как работает</a>
-        <a href="#slicers">Слайсеры</a>
       </div>
       <div class="foot-col">
         <h6>Ресурсы</h6>
@@ -772,177 +809,168 @@
   }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
   document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 
-  /* ================= Логика анализа ================= */
+  /* ================= Логика анализа и сортировки ================= */
+  const API = 'http://127.0.0.1:8001';
+  const MODEL_EXTS = new Set(['.stl', '.obj', '.ply', '.off', '.glb', '.gltf', '.fbx', '.3mf']);
+  const MAX_BATCH = 100;
+
   const dz = document.getElementById('dropzone');
   const fileInput = document.getElementById('modelFile');
+  const folderInput = document.getElementById('folderInput');
   const runBtn = document.getElementById('runBtn');
   const runBtnText = document.getElementById('runBtnText');
+  const modeFileBtn = document.getElementById('modeFile');
+  const modeFolderBtn = document.getElementById('modeFolder');
   const statusEl = document.querySelector('.result-status');
-  
+  const nameEl = document.querySelector('.result-file .fname');
+  const metaEl = document.querySelector('.result-file .fmeta');
+  const rcLabel = document.getElementById('rcLabel');
+  const rcValue = document.getElementById('rcValue');
+  const rcConf = document.getElementById('rcConf');
+  const paramsBlock = document.getElementById('paramsBlock');
+  const fileActions = document.getElementById('fileActions');
+  const folderActions = document.getElementById('folderActions');
+  const sortFolderBtn = document.getElementById('sortFolderBtn');
+  const resultHeadLabel = document.getElementById('resultHeadLabel');
+
+  let mode = 'file'; // 'file' | 'folder'
   let selectedFile = null;
+  let selectedFolderFiles = [];
+  let folderLabel = '';
   let lastAnalysis = null;
 
-  // Обработка Drag & Drop
-  ['dragenter', 'dragover'].forEach(ev => {
-    dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('dragover'); });
-  });
-  ['dragleave', 'drop'].forEach(ev => {
-    dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('dragover'); });
-  });
+  function formatSize(bytes) {
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + ' KB';
+    return (bytes / 1024 / 1024).toFixed(1) + ' MB';
+  }
+
+  function isModelFile(file) {
+    const name = (file.name || '').toLowerCase();
+    const dot = name.lastIndexOf('.');
+    if (dot < 0) return false;
+    return MODEL_EXTS.has(name.slice(dot));
+  }
+
+  function filterModelFiles(fileList) {
+    return Array.from(fileList || []).filter(isModelFile).slice(0, MAX_BATCH);
+  }
+
+  function setStatus(text, color) {
+    statusEl.textContent = text;
+    statusEl.style.color = color || 'var(--green)';
+  }
+
+  function resetResultPanel() {
+    lastAnalysis = null;
+    document.getElementById('downloadJson').disabled = true;
+    document.getElementById('applyMove').disabled = true;
+    sortFolderBtn.disabled = !(mode === 'folder' && selectedFolderFiles.length > 0);
+    setStatus('готово', 'var(--green)');
+  }
+
+  function setMode(next) {
+    mode = next === 'folder' ? 'folder' : 'file';
+    modeFileBtn.classList.toggle('active', mode === 'file');
+    modeFolderBtn.classList.toggle('active', mode === 'folder');
+    modeFileBtn.setAttribute('aria-selected', mode === 'file' ? 'true' : 'false');
+    modeFolderBtn.setAttribute('aria-selected', mode === 'folder' ? 'true' : 'false');
+
+    const isFolder = mode === 'folder';
+    document.getElementById('dzTitle').textContent = isFolder
+      ? 'Выберите папку с моделями'
+      : 'Перетащите 3D-модель';
+    document.getElementById('dzHint').textContent = isFolder
+      ? 'или нажмите, чтобы указать папку — файлы разложим по классам'
+      : 'или нажмите, чтобы выбрать файл';
+    runBtnText.textContent = isFolder ? 'Сортировать по классам' : 'Анализировать модель';
+    resultHeadLabel.textContent = isFolder ? 'Сортировка папки' : 'План действий';
+    paramsBlock.hidden = isFolder;
+    fileActions.hidden = isFolder;
+    folderActions.hidden = !isFolder;
+
+    if (isFolder) {
+      rcLabel.textContent = 'Статус папки';
+      if (!selectedFolderFiles.length) {
+        nameEl.textContent = 'Папка не выбрана';
+        metaEl.textContent = 'Добавьте папку с 3D-моделями';
+        rcValue.textContent = 'Ожидание папки';
+        rcConf.innerHTML = 'Оригиналы на диске не меняются · результат — ZIP';
+      } else {
+        updateFolderInfo(selectedFolderFiles, folderLabel);
+      }
+    } else {
+      rcLabel.textContent = 'Класс модели';
+      if (!selectedFile) {
+        nameEl.textContent = 'Файл не выбран';
+        metaEl.textContent = 'Выберите 3D-модель для анализа';
+        rcValue.textContent = 'Ожидание файла';
+        rcConf.innerHTML = 'Уверенность: <b>—</b> · целевая папка: <b>—</b>';
+        document.querySelectorAll('.params .pv').forEach(el => { el.textContent = '—'; });
+      } else {
+        updateFileInfo(selectedFile);
+      }
+    }
+    resetResultPanel();
+  }
 
   function updateFileInfo(file) {
     if (!file) return;
-    const nameEl = document.querySelector('.result-file .fname');
-    const metaEl = document.querySelector('.result-file .fmeta');
     const ext = file.name.split('.').pop().toUpperCase();
-    const size = (file.size / 1024 / 1024).toFixed(1);
     nameEl.textContent = file.name;
-    metaEl.textContent = `${ext} · ${size} MB · готов к анализу`;
-    
-    // Сброс предыдущего результата при выборе нового файла
-    document.querySelector('.rc-value').textContent = 'Ожидание анализа';
-    document.querySelector('.rc-conf').innerHTML = `Уверенность: <b>—</b> · целевая папка: <b>—</b>`;
-    document.querySelectorAll('.params .pv').forEach(el => el.textContent = '—');
-    document.getElementById('downloadJson').disabled = true;
-    document.getElementById('applyMove').disabled = true;
-    statusEl.textContent = 'готово';
-    statusEl.style.color = 'var(--green)';
+    metaEl.textContent = `${ext} · ${formatSize(file.size)} · готов к анализу`;
+    rcValue.textContent = 'Ожидание анализа';
+    rcConf.innerHTML = 'Уверенность: <b>—</b> · целевая папка: <b>—</b>';
+    document.querySelectorAll('.params .pv').forEach(el => { el.textContent = '—'; });
+    resetResultPanel();
   }
 
-  dz.addEventListener('drop', e => {
-    const f = e.dataTransfer.files[0];
-    selectedFile = f;
-    updateFileInfo(f);
-  });
+  function updateFolderInfo(files, label) {
+    selectedFolderFiles = files;
+    folderLabel = label || 'Выбранная папка';
+    const total = files.reduce((sum, f) => sum + f.size, 0);
+    nameEl.textContent = folderLabel;
+    metaEl.textContent = `${files.length} моделей · ${formatSize(total)} · до ${MAX_BATCH} файлов`;
+    rcValue.textContent = files.length ? 'Готово к сортировке' : 'Ожидание папки';
+    rcConf.innerHTML = files.length
+      ? `PointNet разложит файлы по классам · ZIP в «Загрузки»`
+      : 'Оригиналы на диске не меняются · результат — ZIP';
+    sortFolderBtn.disabled = !files.length;
+    setStatus(files.length ? 'папка готова' : 'готово', 'var(--green)');
+  }
 
-  dz.addEventListener('click', () => fileInput.click());
-  fileInput.addEventListener('click', e => e.stopPropagation());
-  fileInput.addEventListener('change', e => {
-    selectedFile = e.target.files[0] || null;
-    updateFileInfo(selectedFile);
-  });
+  function networkHint(error) {
+    const msg = String(error && error.message || error || '');
+    if (/fetch|NetworkError|Failed to fetch/i.test(msg)) {
+      return 'Не удалось связаться с сервером. Проверьте, что API запущен на порту 8001.';
+    }
+    return msg || 'Техническая ошибка. Попробуйте позже.';
+  }
 
-  // Кнопка "Анализировать" (РЕАЛЬНЫЙ ЗАПРОС К СЕРВЕРУ)
-  runBtn.addEventListener('click', async () => {
-    if (!selectedFile) {
-      statusEl.textContent = 'выберите файл';
-      statusEl.style.color = 'var(--accent)';
+  async function downloadSortedZip(files, busyBtn, idleLabel) {
+    if (!files.length) {
+      setStatus('выберите модели', 'var(--accent)');
       return;
     }
-
-    statusEl.textContent = 'анализ PointNet…';
-    statusEl.style.color = 'var(--accent)';
-    runBtn.disabled = true;
-    runBtnText.textContent = 'Обработка...';
+    busyBtn.disabled = true;
+    const prev = busyBtn === runBtn ? runBtnText.textContent : busyBtn.textContent;
+    if (busyBtn === runBtn) runBtnText.textContent = 'Сортировка…';
+    else busyBtn.textContent = 'Сортировка…';
+    setStatus('классификация PointNet…', 'var(--accent)');
 
     try {
       const formData = new FormData();
-      formData.append('file', selectedFile);
+      files.forEach(f => formData.append('files', f, f.name));
 
-      // Отправляем на реальный сервер
-      const response = await fetch('http://127.0.0.1:8001/analyze-model', {
+      const response = await fetch(`${API}/organize-upload`, {
         method: 'POST',
         body: formData
       });
 
       if (!response.ok) {
-        // Технические детали ошибки пишем в консоль разработчика
         const errorData = await response.json().catch(() => ({}));
-        console.error("Техническая ошибка сервера (analyze):", errorData);
-        
-        // А пользователю показываем вежливое сообщение
-        throw new Error("Техническая ошибка. Попробуйте позже.");
-      }
-
-      const result = await response.json();
-      
-      // Берем данные ИЗ ОТВЕТА СЕРВЕРА
-      const confidence = Math.round(result.confidence * 100);
-      
-      document.querySelector('.rc-value').textContent = result.settings.class_name_ru || result.class;
-      document.querySelector('.rc-conf').innerHTML = 
-        `Уверенность: <b>${confidence}%</b> · топ-3: ` + 
-        result.top_predictions.map(p => p.class_name_ru || p.class).join(', ');
-        
-      const params = document.querySelectorAll('.params .pv');
-      params[0].textContent = result.settings['Высота слоя'] || result.settings.layer_height || '—';
-      params[1].textContent = result.settings['Заполнение'] || result.settings.infill || '—';
-      params[2].textContent = result.settings['Поддержки'] || result.settings.supports || '—';
-      params[3].textContent = result.settings['Температура сопла'] || result.settings.nozzle_temp || '—';
-
-      // Сохраняем для кнопки скачивания JSON
-      lastAnalysis = {
-        file: selectedFile.name,
-        class: result.class,
-        class_ru: result.settings.class_name_ru,
-        confidence: result.confidence,
-        target_folder: result.class,
-        settings: result.settings
-      };
-
-      document.getElementById('downloadJson').disabled = false;
-      document.getElementById('applyMove').disabled = false;
-      statusEl.textContent = 'готово';
-      statusEl.style.color = 'var(--green)';
-
-    } catch (error) {
-      console.error(error);
-      statusEl.textContent = 'ошибка';
-      statusEl.style.color = 'var(--accent)';
-      
-      // Если это сетевая ошибка (сервер не запущен), тоже обрабатываем вежливо
-      if (error.message.includes("fetch") || error.message.includes("NetworkError")) {
-        alert("Не удалось связаться с сервером. Проверьте подключение.");
-      } else {
-        alert(error.message);
-      }
-    } finally {
-      runBtn.disabled = false;
-      runBtnText.textContent = 'Анализировать модель';
-    }
-  });
-
-  // Скачивание JSON
-  document.getElementById('downloadJson').addEventListener('click', () => {
-    if (!lastAnalysis) return;
-    const blob = new Blob([JSON.stringify(lastAnalysis, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${selectedFile.name}.profile.json`;
-    link.click();
-    URL.revokeObjectURL(url);
-  });
-
-  // Скачивание ZIP-архива (Переместить файл)
-  document.getElementById('applyMove').addEventListener('click', async () => {
-    if (!selectedFile) {
-      alert('Сначала выберите 3D-модель');
-      return;
-    }
-    
-    const btn = document.getElementById('applyMove');
-    btn.disabled = true;
-    btn.textContent = 'Формируем архив...';
-    statusEl.textContent = 'отправка на сервер…';
-    statusEl.style.color = 'var(--accent)';
-
-    try {
-      const formData = new FormData();
-      formData.append('files', selectedFile);
-
-      const response = await fetch('http://127.0.0.1:8001/organize-upload', {
-        method: 'POST',
-        body: formData
-      });
-
-      if (!response.ok) {
-        // Технические детали ошибки пишем в консоль разработчика
-        const errorData = await response.json().catch(() => ({}));
-        console.error("Техническая ошибка сервера (organize):", errorData);
-        
-        // А пользователю показываем вежливое сообщение
-        throw new Error("Техническая ошибка. Попробуйте позже.");
+        console.error('Ошибка organize-upload:', errorData);
+        const detail = errorData.detail;
+        throw new Error(typeof detail === 'string' ? detail : 'Техническая ошибка. Попробуйте позже.');
       }
 
       const blob = await response.blob();
@@ -955,27 +983,176 @@
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
 
-      statusEl.textContent = 'архив скачан';
-      statusEl.style.color = 'var(--green)';
-      alert('Архив успешно скачан! Проверьте папку "Загрузки".');
-
+      rcValue.textContent = 'Архив готов';
+      rcConf.innerHTML = `<b>${files.length}</b> файлов сгруппированы по классам в ZIP`;
+      setStatus('архив скачан', 'var(--green)');
     } catch (error) {
       console.error(error);
-      statusEl.textContent = 'ошибка';
-      statusEl.style.color = 'var(--accent)';
-      
-      // Если это сетевая ошибка (сервер не запущен)
-      if (error.message.includes("fetch") || error.message.includes("NetworkError")) {
-        alert("Не удалось связаться с сервером. Проверьте подключение.");
-      } else {
-        alert(error.message);
-      }
+      setStatus('ошибка', 'var(--accent)');
+      alert(networkHint(error));
     } finally {
-      btn.disabled = false;
-      btn.textContent = 'Переместить файл';
+      busyBtn.disabled = false;
+      if (busyBtn === runBtn) runBtnText.textContent = idleLabel;
+      else busyBtn.textContent = idleLabel;
+      if (mode === 'folder') sortFolderBtn.disabled = !selectedFolderFiles.length;
+    }
+  }
+
+  // Drag & Drop
+  ['dragenter', 'dragover'].forEach(ev => {
+    dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('dragover'); });
+  });
+  ['dragleave', 'drop'].forEach(ev => {
+    dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('dragover'); });
+  });
+
+  dz.addEventListener('drop', e => {
+    const list = e.dataTransfer.files;
+    if (!list || !list.length) return;
+    if (mode === 'folder') {
+      const models = filterModelFiles(list);
+      if (!models.length) {
+        setStatus('нет 3D-моделей', 'var(--accent)');
+        alert('В перетащенных файлах не найдено поддерживаемых 3D-моделей.');
+        return;
+      }
+      updateFolderInfo(models, 'Перетащенные модели');
+      return;
+    }
+    selectedFile = list[0];
+    updateFileInfo(selectedFile);
+  });
+
+  dz.addEventListener('click', () => {
+    if (mode === 'folder') folderInput.click();
+    else fileInput.click();
+  });
+  fileInput.addEventListener('click', e => e.stopPropagation());
+  folderInput.addEventListener('click', e => e.stopPropagation());
+
+  fileInput.addEventListener('change', e => {
+    selectedFile = e.target.files[0] || null;
+    if (selectedFile) updateFileInfo(selectedFile);
+  });
+
+  folderInput.addEventListener('change', e => {
+    const all = Array.from(e.target.files || []);
+    const models = filterModelFiles(all);
+    const firstPath = all[0] && all[0].webkitRelativePath;
+    const label = firstPath ? firstPath.split('/')[0] : 'Выбранная папка';
+    if (!models.length) {
+      updateFolderInfo([], label);
+      setStatus('нет 3D-моделей', 'var(--accent)');
+      alert('В папке не найдено поддерживаемых 3D-моделей (STL, OBJ, PLY, OFF и др.).');
+      return;
+    }
+    if (all.filter(isModelFile).length > MAX_BATCH) {
+      alert(`За один раз сортируется не более ${MAX_BATCH} файлов. Будут взяты первые ${MAX_BATCH}.`);
+    }
+    updateFolderInfo(models, label);
+  });
+
+  modeFileBtn.addEventListener('click', () => setMode('file'));
+  modeFolderBtn.addEventListener('click', () => setMode('folder'));
+
+  document.querySelectorAll('[data-mode="folder"]').forEach(el => {
+    el.addEventListener('click', () => setMode('folder'));
+  });
+  document.querySelectorAll('a[href="#app"]:not([data-mode])').forEach(el => {
+    el.addEventListener('click', () => setMode('file'));
+  });
+
+  runBtn.addEventListener('click', async () => {
+    if (mode === 'folder') {
+      await downloadSortedZip(selectedFolderFiles, runBtn, 'Сортировать по классам');
+      return;
+    }
+
+    if (!selectedFile) {
+      setStatus('выберите файл', 'var(--accent)');
+      return;
+    }
+
+    setStatus('анализ PointNet…', 'var(--accent)');
+    runBtn.disabled = true;
+    runBtnText.textContent = 'Обработка...';
+
+    try {
+      const formData = new FormData();
+      formData.append('file', selectedFile);
+
+      const response = await fetch(`${API}/analyze-model`, {
+        method: 'POST',
+        body: formData
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        console.error('Ошибка analyze-model:', errorData);
+        throw new Error('Техническая ошибка. Попробуйте позже.');
+      }
+
+      const result = await response.json();
+      const confidence = Math.round(result.confidence * 100);
+
+      rcValue.textContent = result.settings.class_name_ru || result.class;
+      rcConf.innerHTML =
+        `Уверенность: <b>${confidence}%</b> · топ-3: ` +
+        result.top_predictions.map(p => p.class_name_ru || p.class).join(', ');
+
+      const params = document.querySelectorAll('.params .pv');
+      params[0].textContent = result.settings['Высота слоя'] || result.settings.layer_height || '—';
+      params[1].textContent = result.settings['Заполнение'] || result.settings.infill || '—';
+      params[2].textContent = result.settings['Поддержки'] || result.settings.supports || '—';
+      params[3].textContent = result.settings['Температура сопла'] || result.settings.nozzle_temp || '—';
+
+      lastAnalysis = {
+        file: selectedFile.name,
+        class: result.class,
+        class_ru: result.settings.class_name_ru,
+        confidence: result.confidence,
+        target_folder: result.class,
+        settings: result.settings
+      };
+
+      document.getElementById('downloadJson').disabled = false;
+      document.getElementById('applyMove').disabled = false;
+      setStatus('готово', 'var(--green)');
+    } catch (error) {
+      console.error(error);
+      setStatus('ошибка', 'var(--accent)');
+      alert(networkHint(error));
+    } finally {
+      runBtn.disabled = false;
+      runBtnText.textContent = 'Анализировать модель';
     }
   });
 
+  document.getElementById('downloadJson').addEventListener('click', () => {
+    if (!lastAnalysis || !selectedFile) return;
+    const blob = new Blob([JSON.stringify(lastAnalysis, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${selectedFile.name}.profile.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+  });
+
+  document.getElementById('applyMove').addEventListener('click', async () => {
+    if (!selectedFile) {
+      alert('Сначала выберите 3D-модель');
+      return;
+    }
+    const btn = document.getElementById('applyMove');
+    await downloadSortedZip([selectedFile], btn, 'Скачать ZIP по классу');
+  });
+
+  sortFolderBtn.addEventListener('click', async () => {
+    await downloadSortedZip(selectedFolderFiles, sortFolderBtn, 'Сортировать по классам');
+  });
+
+  setMode('file');
 </script>
 </body>
 </html>
